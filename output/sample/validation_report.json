@@ -1,0 +1,12 @@
+{
+  "book_count": 66,
+  "expected_book_count": 66,
+  "missing_books": [],
+  "unexpected_books": [],
+  "chapter_count_mismatches": [],
+  "duplicate_verses": [],
+  "empty_verse_texts": [],
+  "total_verses": 31083,
+  "encoding_issues": [],
+  "ok": true
+}

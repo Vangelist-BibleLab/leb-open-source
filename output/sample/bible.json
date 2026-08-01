@@ -1,0 +1,11 @@
+{
+  "id": "LEB",
+  "name": "Lexham English Bible",
+  "abbreviation": "LEB",
+  "language": {
+    "id": "eng",
+    "name": "English"
+  },
+  "copyright": "(LEB)",
+  "description": "The Lexham English Bible (LEB), Version 20230701, Fourth Edition. Copyright 2010, 2012 Logos Bible Software. Free to use under the terms in LICENSE-DATA.md; not sellable as a standalone work."
+}

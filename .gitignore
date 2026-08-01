@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment / secrets
+.env
+.env.local
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Generated pipeline output (regenerate locally with:
+#   python src/parse_leb.py && python src/map_to_schema.py && python src/build_index.py
+# Not committed because it's large (~70MB of derived JSON/SQLite) and fully
+# reproducible from data/source/ -- see README Quickstart.
+# A small hand-picked sample is committed at output/sample/ for browsing.
+output/leb/
+!output/sample/

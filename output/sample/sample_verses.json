@@ -1,0 +1,239 @@
+[
+  {
+    "id": "GEN.1.1",
+    "orgId": "GEN.1.1",
+    "bibleId": "LEB",
+    "bookId": "GEN",
+    "chapterId": "GEN.1",
+    "reference": "Genesis 1:1",
+    "content": "In the beginning, God created the heavens and the earth—",
+    "heading": "The Creation",
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "GEN.1.2",
+    "orgId": "GEN.1.2",
+    "bibleId": "LEB",
+    "bookId": "GEN",
+    "chapterId": "GEN.1",
+    "reference": "Genesis 1:2",
+    "content": "Now the earth was formless and empty, and darkness was over the face of the deep. And the Spirit of God was hovering over the surface of the waters.",
+    "heading": null,
+    "footnotes": [
+      "Or “And”"
+    ],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "GEN.1.3",
+    "orgId": "GEN.1.3",
+    "bibleId": "LEB",
+    "bookId": "GEN",
+    "chapterId": "GEN.1",
+    "reference": "Genesis 1:3",
+    "content": "And God said, “Let there be light!” And there was light.",
+    "heading": null,
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "PSA.23.1",
+    "orgId": "PSA.23.1",
+    "bibleId": "LEB",
+    "bookId": "PSA",
+    "chapterId": "PSA.23",
+    "reference": "Psalms 23:1",
+    "content": "Yahweh is my shepherd; I will not lack for anything.",
+    "heading": "Yahweh the Shepherd",
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "PSA.23.2",
+    "orgId": "PSA.23.2",
+    "bibleId": "LEB",
+    "bookId": "PSA",
+    "chapterId": "PSA.23",
+    "reference": "Psalms 23:2",
+    "content": "In grassy pastures he makes me lie down; by quiet waters he leads me.",
+    "heading": null,
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "PSA.23.3",
+    "orgId": "PSA.23.3",
+    "bibleId": "LEB",
+    "bookId": "PSA",
+    "chapterId": "PSA.23",
+    "reference": "Psalms 23:3",
+    "content": "He restores my life. He leads me in ⸤correct paths⸥ for the sake of his name.",
+    "heading": null,
+    "footnotes": [
+      "Or “my soul”",
+      "Literally “paths of righteousness”"
+    ],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "PSA.23.4",
+    "orgId": "PSA.23.4",
+    "bibleId": "LEB",
+    "bookId": "PSA",
+    "chapterId": "PSA.23",
+    "reference": "Psalms 23:4",
+    "content": "Even when I walk in a dark valley, I fear no evil because you are with me. Your rod and your staff, they comfort me.",
+    "heading": null,
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "JHN.3.16",
+    "orgId": "JHN.3.16",
+    "bibleId": "LEB",
+    "bookId": "JHN",
+    "chapterId": "JHN.3",
+    "reference": "John 3:16",
+    "content": "For in this way God loved the world, so that he gave his one and only Son, in order that everyone who believes in him will not perish, but will have eternal life.",
+    "heading": "God’s Love for the World",
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "ROM.8.28",
+    "orgId": "ROM.8.28",
+    "bibleId": "LEB",
+    "bookId": "ROM",
+    "chapterId": "ROM.8",
+    "reference": "Romans 8:28",
+    "content": "And we know that all things work together for good for those who love God, for those who are called according to his purpose,",
+    "heading": null,
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "1CO.13.4",
+    "orgId": "1CO.13.4",
+    "bibleId": "LEB",
+    "bookId": "1CO",
+    "chapterId": "1CO.13",
+    "reference": "1 Corinthians 13:4",
+    "content": "Love is patient, love is kind, love is not jealous, it does not boast, it does not become conceited,",
+    "heading": null,
+    "footnotes": [],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "1CO.13.5",
+    "orgId": "1CO.13.5",
+    "bibleId": "LEB",
+    "bookId": "1CO",
+    "chapterId": "1CO.13",
+    "reference": "1 Corinthians 13:5",
+    "content": "it does not behave dishonorably, it ⸤is not selfish⸥, it does not become angry, it does not keep a record of wrongs,",
+    "heading": null,
+    "footnotes": [
+      "Literally “does not seek the things of itself”"
+    ],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  },
+  {
+    "id": "REV.22.21",
+    "orgId": "REV.22.21",
+    "bibleId": "LEB",
+    "bookId": "REV",
+    "chapterId": "REV.22",
+    "reference": "Revelation 22:21",
+    "content": "The grace of the Lord Jesus be with all.",
+    "heading": null,
+    "footnotes": [
+      "Many manuscripts add “Amen”; some manuscripts add “the saints. Amen”"
+    ],
+    "verseCount": 1,
+    "copyright": "(LEB)",
+    "translation": {
+      "id": "LEB",
+      "name": "Lexham English Bible",
+      "language": "eng",
+      "licenseUrl": "https://github.com/BibleCorps/ENG-B-LEB2012-cc-USFM"
+    }
+  }
+]
