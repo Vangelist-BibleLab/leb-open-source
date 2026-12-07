@@ -58,6 +58,9 @@ That's it — you now have:
 - `output/leb/leb.sqlite3` — a queryable, full-text-searchable database
 - `output/leb/validation_report.json` — a structural QA report (book/chapter/verse counts, encoding checks)
 
+The mapper includes the full attribution statement by default. The test suite
+builds and checks its own temporary index, so it can also run directly after cloning.
+
 ---
 
 ## Project layout

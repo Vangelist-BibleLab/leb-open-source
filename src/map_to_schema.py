@@ -94,6 +94,8 @@ def build_schema(parsed: list[dict], long_form: bool) -> dict:
 
             for v in chapter["verses"]:
                 verse_id = f"{book_id}.{chapter_num}.{v['verse']}"
+                if verse_id in verses_out:
+                    raise ValueError(f"Duplicate verse in parsed input: {verse_id}")
                 verse_ids.append(verse_id)
                 verses_out[verse_id] = {
                     "id": verse_id,
@@ -195,13 +197,20 @@ def main():
     ap = argparse.ArgumentParser(description="Map parsed LEB JSON to API.Bible-compatible schema.")
     ap.add_argument("--parsed", default="output/leb/leb_parsed.json")
     ap.add_argument("--out-dir", default="output/leb/api_bible_schema")
-    ap.add_argument(
+    attribution = ap.add_mutually_exclusive_group()
+    attribution.add_argument(
         "--long-form-copyright",
+        dest="long_form_copyright",
         action="store_true",
-        help="Use the full LEB copyright statement instead of the short '(LEB)' tag "
-             "in the copyright field. Required if any single work will quote 100+ "
-             "verses or use them electronically. See docs/ATTRIBUTION.md.",
+        help="Use the full LEB copyright statement (default).",
     )
+    attribution.add_argument(
+        "--short-form-copyright",
+        dest="long_form_copyright",
+        action="store_false",
+        help="Use the short '(LEB)' tag for eligible excerpts. See docs/ATTRIBUTION.md.",
+    )
+    ap.set_defaults(long_form_copyright=True)
     args = ap.parse_args()
 
     parsed = json.loads(Path(args.parsed).read_text(encoding="utf-8"))

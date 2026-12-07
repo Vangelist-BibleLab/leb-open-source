@@ -44,7 +44,7 @@ create index if not exists idx_verses_content_fts
 -- limit 20;
 
 -- Example query: parallel view across translations for one verse
--- select translation_id, reference, content, copyright
--- from verses
--- where id = 'JHN.3.16'
--- order by translation_id;
+-- select v.translation_id, v.reference, v.content, t.copyright
+-- from verses v join translations t on t.id = v.translation_id
+-- where v.id = 'JHN.3.16'
+-- order by v.translation_id;

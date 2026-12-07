@@ -10,32 +10,39 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+from contextlib import closing
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from parse_leb import parse_source_dir, validate, to_serializable  # noqa: E402
 from book_meta import CANONICAL_ORDER  # noqa: E402
+from build_index import build_index  # noqa: E402
+from map_to_schema import build_schema, write_output  # noqa: E402
+from parse_leb import parse_source_dir, parse_usfm_file, to_serializable, validate  # noqa: E402
+
+
+@cache
+def source_books():
+    return parse_source_dir(ROOT / "data" / "source" / "usfm")
 
 
 def test_all_66_books_present():
-    books = parse_source_dir(ROOT / "data" / "source" / "usfm")
-    ids = [b.book_id for b in books]
+    ids = [b.book_id for b in source_books()]
     assert len(ids) == 66, f"expected 66 books, got {len(ids)}"
     assert set(ids) == set(CANONICAL_ORDER)
 
 
 def test_validation_passes():
-    books = parse_source_dir(ROOT / "data" / "source" / "usfm")
-    report = validate(books)
+    report = validate(source_books())
     assert report["ok"], f"validation failed: {report}"
-    assert report["total_verses"] > 30000
+    assert report["total_verses"] == 31083
 
 
 def test_known_verses_match_expected_text():
-    books = parse_source_dir(ROOT / "data" / "source" / "usfm")
-    serializable = to_serializable(books)
+    serializable = to_serializable(source_books())
     by_id = {b["book_id"]: b for b in serializable}
 
     def get(book_id, chapter, verse):
@@ -55,6 +62,9 @@ def test_known_verses_match_expected_text():
     psa231 = get("PSA", 23, 1)
     assert psa231 is not None and "shepherd" in psa231 and "not lack" in psa231
 
+    for chapter, verse, ending in [(15, 23, "Greetings!"), (15, 29, "Farewell."), (23, 26, "Greetings!")]:
+        assert get("ACT", chapter, verse).endswith(ending)
+
     # No stray USFM backslash markers should leak into clean text.
     for book in serializable:
         for chapter in book["chapters"]:
@@ -64,29 +74,69 @@ def test_known_verses_match_expected_text():
                 )
 
 
+def test_parser_keeps_empty_verses_and_note_order():
+    with TemporaryDirectory() as directory:
+        source = Path(directory) / "test.sfm"
+        source.write_text(
+            "\\id GEN\n\\c 1\n"
+            "\\v 1 Sample\\ef + \\fr 1:1 \\ft First note\\ef* "
+            "still here\\f + \\fr 1:1 \\ft Second note\\f*\n"
+            "\\v 2\n",
+            encoding="utf-8-sig",
+        )
+        book = parse_usfm_file(source)
+
+    assert book is not None
+    assert book.chapters[1][0].text == "Sample still here"
+    assert book.chapters[1][0].footnotes == ["First note", "Second note"]
+    report = validate([book, book])
+    assert report["empty_verse_texts"] == ["GEN.1.2", "GEN.1.2"]
+    assert report["duplicate_books"] == ["GEN"]
+
+
 def test_index_build_and_search():
-    schema_dir = ROOT / "output" / "leb" / "api_bible_schema"
-    db_path = ROOT / "output" / "leb" / "leb.sqlite3"
-    assert schema_dir.exists(), "run map_to_schema.py before this test"
-    assert db_path.exists(), "run build_index.py before this test"
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        schema_dir = root / "schema"
+        db_path = root / "leb.sqlite3"
+        schema = build_schema(to_serializable(source_books()), long_form=True)
+        write_output(schema, schema_dir)
+        build_index(schema_dir, db_path)
 
-    conn = sqlite3.connect(str(db_path))
-    count = conn.execute("SELECT count(*) FROM verses").fetchone()[0]
-    assert count > 30000
+        with closing(sqlite3.connect(db_path)) as conn, conn:
+            assert conn.execute("SELECT count(*) FROM verses").fetchone()[0] == 31083
 
-    rows = conn.execute(
-        "SELECT v.reference FROM verses_fts f JOIN verses v ON v.rowid = f.rowid "
-        "WHERE verses_fts MATCH 'shepherd' ORDER BY rank"
-    ).fetchall()
-    refs = [r[0] for r in rows]
-    assert len(refs) >= 10, "expected many shepherd-related verses"
-    assert any("Psalms 23" in r for r in refs), "expected Psalm 23 somewhere in shepherd results, got " + str(refs[:10])
+            rows = conn.execute(
+                "SELECT v.reference FROM verses_fts f JOIN verses v ON v.rowid = f.rowid "
+                "WHERE verses_fts MATCH 'shepherd' ORDER BY rank"
+            ).fetchall()
+            refs = [r[0] for r in rows]
+            assert len(refs) >= 10
+            assert "Psalms 23:1" in refs
 
-    exact = conn.execute(
-        "SELECT content FROM verses WHERE bible_id='LEB' AND book_id='JHN' AND chapter=3 AND verse=16"
-    ).fetchone()
-    assert exact is not None and "eternal life" in exact[0]
-    conn.close()
+            exact = conn.execute(
+                "SELECT content FROM verses WHERE bible_id='LEB' AND id='JHN.3.16'"
+            ).fetchone()
+            assert exact is not None and "eternal life" in exact[0]
+
+            token_query = "SELECT count(*) FROM verses_fts WHERE verses_fts MATCH 'updatedfixture'"
+            conn.execute("UPDATE verses SET content='updatedfixture' WHERE id='JHN.3.16'")
+            assert conn.execute(token_query).fetchone()[0] == 1
+            conn.execute("DELETE FROM verses WHERE id='JHN.3.16'")
+            assert conn.execute(token_query).fetchone()[0] == 0
+            conn.execute("INSERT INTO verses_fts(verses_fts, rank) VALUES ('integrity-check', 1)")
+
+        verse_path = schema_dir / "all_verses.json"
+        verse = next(iter(schema["verses"].values()))
+        verse_path.write_text(json.dumps([verse, verse]), encoding="utf-8")
+        try:
+            build_index(schema_dir, db_path)
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise AssertionError("Expected duplicate rows to fail the index build")
+        with closing(sqlite3.connect(db_path)) as conn:
+            assert conn.execute("SELECT count(*) FROM verses").fetchone()[0] == 31082
 
 
 if __name__ == "__main__":

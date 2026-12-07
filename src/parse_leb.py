@@ -59,9 +59,10 @@ class ParsedBook:
     chapters: dict[int, list[Verse]] = field(default_factory=dict)
 
 
-FOOTNOTE_RE = re.compile(r"\\f\s*\+?.*?\\f\*", re.DOTALL)
-ENDNOTE_RE = re.compile(r"\\ef\s*\+?.*?\\ef\*", re.DOTALL)
-XREF_RE = re.compile(r"\\x\s*\+?.*?\\x\*", re.DOTALL)
+# A note opener must end at whitespace. Otherwise \fr inside an endnote
+# can be mistaken for \f and swallow verse text up to a later \f*.
+NOTE_RE = re.compile(r"\\(?P<kind>ef|f)(?=\s)(?P<body>.*?)\\(?P=kind)\*", re.DOTALL)
+XREF_RE = re.compile(r"\\x(?=\s).*?\\x\*", re.DOTALL)
 
 PAIRED_TAGS = ["add", "tl", "bk", "bd", "qs", "rq", "it", "sig", "wj", "nd", "sc", "em"]
 GENERIC_TAG_RE = re.compile(r"\\[a-zA-Z0-9]+\*?")
@@ -72,38 +73,36 @@ MARKER_LINE_RE = re.compile(r"^\\([a-zA-Z]+\d*)\s?(.*)$", re.DOTALL)
 
 # Markers whose line content (if any) continues the current verse's text.
 CONTINUATION_MARKERS = {
-    "q", "q1", "q2", "q3", "q4", "p", "m", "pi", "pi1", "pi2", "li", "li1", "li2", "nb", "b",
+    "q", "q1", "q2", "q3", "q4", "p", "p1", "m", "m1", "pi", "pi1", "pi2",
+    "li", "li1", "li2", "nb", "b",
 }
 
 
 def extract_footnotes(raw: str) -> list[str]:
     notes = []
-    for pattern in (FOOTNOTE_RE, ENDNOTE_RE):
-        for match in pattern.findall(raw):
-            ft_match = re.search(r"\\ft\s+(.*?)(?:\\f\*|\\ef\*|$)", match, re.DOTALL)
-            if ft_match:
-                notes.append(clean_inline(ft_match.group(1)).strip())
+    for match in NOTE_RE.finditer(raw):
+        ft_match = re.search(r"\\ft\s+(.*)", match.group("body"), re.DOTALL)
+        if ft_match:
+            notes.append(clean_inline(ft_match.group(1)))
     return notes
 
 
 def clean_inline(text: str) -> str:
     """Strip USFM inline markup from a text span, preserving readable words."""
-    text = FOOTNOTE_RE.sub("", text)
-    text = ENDNOTE_RE.sub("", text)
+    text = NOTE_RE.sub("", text)
     text = XREF_RE.sub("", text)
     for tag in PAIRED_TAGS:
         text = re.sub(rf"\\{tag}\s+", "", text)
         text = re.sub(rf"\\{tag}\*", "", text)
     text = GENERIC_TAG_RE.sub("", text)
-    text = text.replace("|", "")
+    text = text.replace("|", "").replace("\ufeff", "")
     text = MULTISPACE_RE.sub(" ", text)
     text = unicodedata.normalize("NFC", text)
     return text.strip()
 
 
 def parse_usfm_file(path: Path) -> ParsedBook | None:
-    raw = path.read_text(encoding="utf-8")
-    lines = raw.split("\n")
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
     if not lines:
         return None
 
@@ -129,8 +128,7 @@ def parse_usfm_file(path: Path) -> ParsedBook | None:
         if current_verse is not None:
             current_verse.footnotes = extract_footnotes(current_verse.raw)
             current_verse.text = clean_inline(current_verse.raw)
-            if current_verse.text:
-                book.chapters.setdefault(current_verse.chapter, []).append(current_verse)
+            book.chapters.setdefault(current_verse.chapter, []).append(current_verse)
         current_verse = None
 
     for line in lines:
@@ -210,6 +208,7 @@ def validate(books: list[ParsedBook]) -> dict:
         "expected_book_count": 66,
         "missing_books": [],
         "unexpected_books": [],
+        "duplicate_books": [],
         "chapter_count_mismatches": [],
         "duplicate_verses": [],
         "empty_verse_texts": [],
@@ -218,12 +217,18 @@ def validate(books: list[ParsedBook]) -> dict:
         "ok": True,
     }
 
-    found_ids = {b.book_id for b in books}
+    counts: dict[str, int] = {}
+    for book in books:
+        counts[book.book_id] = counts.get(book.book_id, 0) + 1
+    found_ids = set(counts)
     expected_ids = set(CANONICAL_ORDER)
     report["missing_books"] = sorted(expected_ids - found_ids)
     report["unexpected_books"] = sorted(found_ids - expected_ids)
+    report["duplicate_books"] = sorted(book_id for book_id, count in counts.items() if count > 1)
 
     for book in books:
+        if book.book_id not in BOOKS_BY_ID:
+            continue
         meta = BOOKS_BY_ID[book.book_id]
         actual_chapters = len(book.chapters)
         if actual_chapters != meta.expected_chapters:
@@ -249,6 +254,7 @@ def validate(books: list[ParsedBook]) -> dict:
     report["ok"] = not any([
         report["missing_books"],
         report["unexpected_books"],
+        report["duplicate_books"],
         report["chapter_count_mismatches"],
         report["duplicate_verses"],
         report["empty_verse_texts"],
@@ -303,7 +309,7 @@ def main():
     print(f"Parsed {report['book_count']}/66 books, {report['total_verses']} verses.")
     print(f"Validation: {'PASS' if report['ok'] else 'ISSUES FOUND'} -- see {report_path}")
     if not report["ok"]:
-        for key in ("missing_books", "unexpected_books", "chapter_count_mismatches",
+        for key in ("missing_books", "unexpected_books", "duplicate_books", "chapter_count_mismatches",
                      "duplicate_verses", "empty_verse_texts", "encoding_issues"):
             if report[key]:
                 print(f"  {key}: {report[key][:10]}{' ...' if len(report[key]) > 10 else ''}")

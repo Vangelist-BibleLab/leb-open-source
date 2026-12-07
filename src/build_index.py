@@ -31,7 +31,9 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 SCHEMA_SQL = """
@@ -81,6 +83,18 @@ CREATE TRIGGER IF NOT EXISTS verses_ai AFTER INSERT ON verses BEGIN
     INSERT INTO verses_fts(rowid, reference, content)
     VALUES (new.rowid, new.reference, new.content);
 END;
+
+CREATE TRIGGER IF NOT EXISTS verses_ad AFTER DELETE ON verses BEGIN
+    INSERT INTO verses_fts(verses_fts, rowid, reference, content)
+    VALUES ('delete', old.rowid, old.reference, old.content);
+END;
+
+CREATE TRIGGER IF NOT EXISTS verses_au AFTER UPDATE ON verses BEGIN
+    INSERT INTO verses_fts(verses_fts, rowid, reference, content)
+    VALUES ('delete', old.rowid, old.reference, old.content);
+    INSERT INTO verses_fts(rowid, reference, content)
+    VALUES (new.rowid, new.reference, new.content);
+END;
 """
 
 
@@ -90,12 +104,20 @@ def build_index(schema_dir: Path, db_path: Path):
     all_verses = json.loads((schema_dir / "all_verses.json").read_text(encoding="utf-8"))
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    if db_path.exists():
-        db_path.unlink()
+    with TemporaryDirectory(dir=db_path.parent, prefix=".leb-index-") as tmp_dir:
+        staging_path = Path(tmp_dir) / db_path.name
+        with closing(sqlite3.connect(staging_path)) as conn, conn:
+            conn.executescript(SCHEMA_SQL)
+            insert_data(conn, bible, books, all_verses)
+            # With rank=1, FTS5 also compares the index to the content table.
+            conn.execute("INSERT INTO verses_fts(verses_fts, rank) VALUES ('integrity-check', 1)")
+        staging_path.replace(db_path)
 
-    conn = sqlite3.connect(str(db_path))
-    conn.executescript(SCHEMA_SQL)
+    print(f"Built index at {db_path}")
+    print(f"  translations: 1, books: {len(books)}, verses: {len(all_verses)}, fts_rows: {len(all_verses)}")
 
+
+def insert_data(conn: sqlite3.Connection, bible: dict, books: list[dict], all_verses: list[dict]):
     conn.execute(
         "INSERT INTO translations (id, name, abbreviation, language, copyright, license_url) "
         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -136,18 +158,6 @@ def build_index(schema_dir: Path, db_path: Path):
             for v in all_verses
         ],
     )
-
-    conn.commit()
-
-    # Sanity check: FTS row count should match verse count.
-    fts_count = conn.execute("SELECT count(*) FROM verses_fts").fetchone()[0]
-    verse_count = conn.execute("SELECT count(*) FROM verses").fetchone()[0]
-    conn.close()
-
-    print(f"Built index at {db_path}")
-    print(f"  translations: 1, books: {len(books)}, verses: {verse_count}, fts_rows: {fts_count}")
-    if fts_count != verse_count:
-        raise SystemExit("ERROR: FTS index row count does not match verse count")
 
 
 def main():

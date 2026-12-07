@@ -129,7 +129,8 @@ def main():
     if args.dry_run:
         print("\n--dry-run set: not writing to Supabase. Sample rows:")
         print(json.dumps(translation_row, indent=2))
-        print(json.dumps(verse_rows[0], indent=2))
+        if verse_rows:
+            print(json.dumps(verse_rows[0], indent=2))
         return
 
     url = os.environ.get("SUPABASE_URL")
