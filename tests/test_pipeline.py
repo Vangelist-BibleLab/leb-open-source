@@ -7,6 +7,8 @@ or, with zero dependencies:
 
 from __future__ import annotations
 
+import hashlib
+import unicodedata
 import json
 import sqlite3
 import sys
@@ -15,8 +17,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from parse_leb import parse_source_dir, validate, to_serializable  # noqa: E402
+from parse_leb import clean_inline, extract_footnotes, parse_source_dir, validate, to_serializable  # noqa: E402
 from book_meta import CANONICAL_ORDER  # noqa: E402
+
+
+def test_mixed_notes_preserve_words_and_note_order():
+    raw = (r"Before\ef + \fr 1:1 \ft first\ef* middle"
+           r"\f + \fr 1:1 \ft second\f* after")
+    assert clean_inline(raw) == "Before middle after"
+    assert extract_footnotes(raw) == ["first", "second"]
 
 
 def test_all_66_books_present():
@@ -45,6 +54,22 @@ def test_known_verses_match_expected_text():
                     if v["verse"] == verse:
                         return v["text"]
         return None
+
+    assert "superiority of speech" in get("1CO", 2, 1)
+    assert get("ACT", 15, 23).endswith("Greetings!")
+    assert get("ACT", 15, 29).endswith("Farewell.")
+    assert get("ACT", 23, 26).endswith("Greetings!")
+
+    # Pin references and normalized verse text for this source edition.
+    # Re-check against the USFM before changing this digest for a new edition.
+    digest = hashlib.sha256()
+    for book in serializable:
+        for chapter in book["chapters"]:
+            for v in chapter["verses"]:
+                ref = f"{book['book_id']}.{chapter['chapter']}.{v['verse']}"
+                text = unicodedata.normalize("NFC", " ".join(v["text"].replace("\ufeff", "").split()))
+                digest.update(f"{ref} {text}\n".encode("utf-8"))
+    assert digest.hexdigest() == "1958fbfb1c3fc323a75077da9df0efdeb254ccd57473678f69fa2b1c07168f7d"
 
     gen11 = get("GEN", 1, 1)
     assert gen11 is not None and "beginning" in gen11 and "God created" in gen11

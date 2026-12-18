@@ -59,8 +59,9 @@ class ParsedBook:
     chapters: dict[int, list[Verse]] = field(default_factory=dict)
 
 
-FOOTNOTE_RE = re.compile(r"\\f\s*\+?.*?\\f\*", re.DOTALL)
-ENDNOTE_RE = re.compile(r"\\ef\s*\+?.*?\\ef\*", re.DOTALL)
+# Require a whole opening marker. \fr and \ft inside \ef are not new notes.
+# Match each closer to its own opener and retain source order for mixed notes.
+NOTE_RE = re.compile(r"\\(e?f)\s+(.*?)\\\1\*", re.DOTALL)
 XREF_RE = re.compile(r"\\x\s*\+?.*?\\x\*", re.DOTALL)
 
 PAIRED_TAGS = ["add", "tl", "bk", "bd", "qs", "rq", "it", "sig", "wj", "nd", "sc", "em"]
@@ -72,24 +73,22 @@ MARKER_LINE_RE = re.compile(r"^\\([a-zA-Z]+\d*)\s?(.*)$", re.DOTALL)
 
 # Markers whose line content (if any) continues the current verse's text.
 CONTINUATION_MARKERS = {
-    "q", "q1", "q2", "q3", "q4", "p", "m", "pi", "pi1", "pi2", "li", "li1", "li2", "nb", "b",
+    "q", "q1", "q2", "q3", "q4", "p", "m", "m1", "pi", "pi1", "pi2", "li", "li1", "li2", "nb", "b",
 }
 
 
 def extract_footnotes(raw: str) -> list[str]:
     notes = []
-    for pattern in (FOOTNOTE_RE, ENDNOTE_RE):
-        for match in pattern.findall(raw):
-            ft_match = re.search(r"\\ft\s+(.*?)(?:\\f\*|\\ef\*|$)", match, re.DOTALL)
-            if ft_match:
-                notes.append(clean_inline(ft_match.group(1)).strip())
+    for match in NOTE_RE.finditer(raw):
+        ft_match = re.search(r"\\ft\s+(.*)", match.group(2), re.DOTALL)
+        if ft_match:
+            notes.append(clean_inline(ft_match.group(1)).strip())
     return notes
 
 
 def clean_inline(text: str) -> str:
     """Strip USFM inline markup from a text span, preserving readable words."""
-    text = FOOTNOTE_RE.sub("", text)
-    text = ENDNOTE_RE.sub("", text)
+    text = NOTE_RE.sub("", text)
     text = XREF_RE.sub("", text)
     for tag in PAIRED_TAGS:
         text = re.sub(rf"\\{tag}\s+", "", text)
